@@ -1,4 +1,4 @@
-// npm run demo [-- --once]: testnet setup, API, seller (and dashboard once it exists), then the agent.
+// npm run demo [-- --once] [--token USDC]: testnet setup, API, seller (and dashboard once it exists), then the agent.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { httpReporter, toBaseUnits } from "@leash/shared";
@@ -7,13 +7,14 @@ import { readEnvFile, writeEnvFile, type Env } from "../apps/demo/src/env.ts";
 import { registerFacilitator, setup } from "../apps/demo/src/setup.ts";
 import { CITIES, registerAgent, runAgent } from "../apps/demo/src/agent.ts";
 import { PRICE } from "../apps/demo/src/seller.ts";
+import { cliFlags } from "../apps/demo/src/flags.ts";
 
-const once = process.argv.includes("--once");
+const { once, token } = cliFlags(process.argv.slice(2));
 const children: ChildProcess[] = [];
 const stop = () => children.forEach((c) => c.kill());
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (stop(), process.exit(0)));
 
-let env: Env = await setup(readEnvFile());
+let env: Env = await setup(readEnvFile(), { token });
 const needed = toBaseUnits(PRICE) * BigInt(CITIES.length - 1);
 const { remaining } = await readBudget({ network: "testnet", address: env.WALLET_ADDRESS, ruleId: Number(env.AGENT_RULE_ID), token: env.TOKEN });
 if (remaining < needed) {
@@ -46,7 +47,7 @@ async function waitFor(url: string, ok = (s: number) => s < 500) {
 await waitFor(`${env.API_URL}/payments`);
 await waitFor(`${env.SELLER_URL}/.well-known/leash.json`);
 
-console.log("\nAgent budget 2.5 XLM/day, weather costs 1 XLM:");
+console.log(`\nAgent budget 2.5 ${env.TOKEN}/day, weather costs 1 ${env.TOKEN}:`);
 await registerAgent(env);
 const results = await runAgent(env, httpReporter(env.API_URL, env.WRITE_TOKEN));
 const paid = results.filter((r) => r.outcome === "paid").length;

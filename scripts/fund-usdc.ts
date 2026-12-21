@@ -7,8 +7,8 @@ import { Asset, BASE_FEE, Horizon, Keypair, Operation, TransactionBuilder } from
 import { fromBaseUnits, getNetwork, toBaseUnits } from "@leash/shared";
 import { tokenBalance, transfer } from "@leash/wallet";
 import { need, readEnvFile } from "../apps/demo/src/env.ts";
+import { USDC_ISSUER as ISSUER } from "../apps/demo/src/trustline.ts";
 
-const ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"; // Circle testnet USDC
 const env = readEnvFile();
 need(env, "FUNDER_SECRET", "WALLET_ADDRESS");
 const net = getNetwork("testnet");

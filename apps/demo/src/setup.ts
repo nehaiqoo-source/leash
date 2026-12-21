@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { Contract, Keypair, rpc } from "@stellar/stellar-sdk";
+import { Asset, Contract, Keypair, rpc } from "@stellar/stellar-sdk";
 import { fromBaseUnits, fundedKeypair, getNetwork, resolveToken, type NetworkConfig } from "@leash/shared";
 import { OwnerWallet, tokenBalance } from "@leash/wallet";
+import { needsNewAgent } from "./flags.ts";
+import { addTrustline, trusts, USDC_ISSUER } from "./trustline.ts";
 import type { Env } from "./env.ts";
 
 export const DAILY_LIMIT = "2.5";
@@ -43,7 +45,7 @@ export async function setup(env: Env, flags: SetupFlags = {}): Promise<Env> {
   const net = getNetwork("testnet");
   const e: Env = { ...env, NETWORK: "testnet", TOKEN: flags.token ?? env.TOKEN ?? "XLM" };
   const token = resolveToken(net, e.TOKEN);
-  let newAgent = flags.newAgent ?? false;
+  let newAgent = (flags.newAgent ?? false) || needsNewAgent(env, e.TOKEN);
 
   const walletOk = !!e.WALLET_ADDRESS && !!e.FUNDER_SECRET && (await contractExists(net, e.WALLET_ADDRESS)) && (await accountExists(net, Keypair.fromSecret(e.FUNDER_SECRET).publicKey()));
   if (!walletOk) {
@@ -77,6 +79,17 @@ export async function setup(env: Env, flags: SetupFlags = {}): Promise<Env> {
     throw new Error(`The wallet holds no ${e.TOKEN}. Send some to ${wallet.address} first (e.g. the Circle testnet faucet).`);
   } else {
     log(`Wallet balance ${fromBaseUnits(balance)} ${e.TOKEN}`);
+  }
+
+  if (e.TOKEN === "USDC") {
+    const usdc = new Asset("USDC", USDC_ISSUER);
+    if (!(await trusts(net, e.SELLER_ADDRESS, usdc))) {
+      // The seller key is not kept (it only receives), so a seller that cannot take USDC is replaced.
+      const seller = await fundedKeypair(net);
+      await addTrustline(net, seller, usdc);
+      e.SELLER_ADDRESS = seller.publicKey();
+      log(`Seller ${seller.publicKey()} now takes USDC (trustline added)`);
+    }
   }
 
   if (newAgent) {

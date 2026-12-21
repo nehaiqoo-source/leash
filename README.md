@@ -77,7 +77,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ### Tests
 
 ```bash
-npm test               # 116 unit tests, no network
+npm test               # 124 unit tests, no network
 npm run test:testnet   # end-to-end on testnet: wallet, facilitator, x402 + MPP seller, demo (slow)
 npm run typecheck
 ```
@@ -98,6 +98,12 @@ Live demo wallet `CB54DJCDTW5N4DPMEWWU2AILS44JIFDWIHDWWKITHWTXKN3GUR6O4NVJ`
 The MCP server's tools, called over stdio by an MCP client (local demo wallet `CB6RHIWI…QXHJ`):
 [4bba88c0…](https://stellar.expert/explorer/testnet/tx/4bba88c0bc3396784c4eb7d927b1f76ab7771c57c7d4f252286130e7efd1b304),
 [5ba68ad9…](https://stellar.expert/explorer/testnet/tx/5ba68ad978600c8553a64468ad4c05a5ae41c90a40669198b71c216729ca4f9f).
+
+USDC, same wallet and flow (`npm run demo -- --once --token USDC`, agent rule 2.5 USDC/day, testnet USDC from Circle):
+[732d8a83…](https://stellar.expert/explorer/testnet/tx/732d8a83abdc2136997fafe85d5d834cf1978ce99648ffa9cf6293d42db15f8f)
+(Delhi, 1 USDC),
+[a3592e16…](https://stellar.expert/explorer/testnet/tx/a3592e16165c415a20446fe546391700bb7e86a9c2437a2f95f33cfb4b6a0aaf)
+(Mumbai, 1 USDC), then Pune blocked with 0.4999999 USDC left.
 
 The chain enforces the limit on its own: `packages/seller/src/paid.testnet.test.ts` skips the SDK's budget check and
 the third payment is refused by the wallet contract (`Error(Auth, InvalidAction)`), so no transaction is ever sent.
@@ -142,8 +148,10 @@ x402 facilitator account on Stellar. That is a list problem, not a code problem:
 - **mppx client quirk.** A 402 from `paid()` carries both the x402 `PAYMENT-REQUIRED` header and MPP's
   `WWW-Authenticate`. The `mppx` client tries to parse any `PAYMENT-REQUIRED` header as EVM x402 and throws, so an MPP
   client has to strip that header first (see `packages/seller/src/mpp.testnet.test.ts`).
-- **USDC:** the same SEP-41 path as XLM (`npm run demo -- --token USDC`, testnet USDC from
-  [faucet.circle.com](https://faucet.circle.com) via `npx tsx scripts/fund-usdc.ts`). Not run end to end yet.
+- **USDC:** run end to end on testnet only through the local demo (proof above); the live site and the keep-alive
+  run use XLM. Getting testnet USDC is manual: `npx tsx scripts/fund-usdc.ts`, the
+  [faucet.circle.com](https://faucet.circle.com) step, then the script again. A seller's G account needs a USDC
+  trustline, which setup adds by making a fresh seller account.
 - Write endpoints take a shared token; read endpoints and agent/seller pages are public by address.
 
 ## What the spike found
