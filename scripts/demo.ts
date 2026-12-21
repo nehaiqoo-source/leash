@@ -11,7 +11,7 @@ import { PRICE } from "../apps/demo/src/seller.ts";
 const once = process.argv.includes("--once");
 const children: ChildProcess[] = [];
 const stop = () => children.forEach((c) => c.kill());
-process.on("SIGINT", () => (stop(), process.exit(0)));
+for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => (stop(), process.exit(0)));
 
 let env: Env = await setup(readEnvFile());
 const needed = toBaseUnits(PRICE) * BigInt(CITIES.length - 1);
