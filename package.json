@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "setup": "tsx scripts/setup.ts",
     "demo": "tsx scripts/demo.ts",
-    "mcp": "tsx apps/mcp/src/server.ts"
+    "mcp": "tsx apps/mcp/src/server.ts",
+    "postinstall": "node scripts/vendor-mpp-sdk.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { createMppCharge, isMppRequest, type MppOptions } from "./mpp.ts";
 import { paymentMiddleware, x402ResourceServer } from "@x402/express";
 import type { FacilitatorClient } from "@x402/core/http";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -11,12 +12,6 @@ import {
   type Protocol,
   type Reporter,
 } from "@leash/shared";
-
-/** MPP settings; filled in by the MPP path (Task 7). */
-export interface MppOptions {
-  /** Secret used by mppx to sign and check its challenges. */
-  secretKey: string;
-}
 
 export interface PaidOptions {
   network: NetworkName;
@@ -57,11 +52,38 @@ export function paid(o: PaidOptions): RequestHandler {
     });
   });
 
-  return paymentMiddleware(
+  const x402 = paymentMiddleware(
     {
       accepts: [{ scheme: "exact", network: net.caip2, payTo: o.payTo, price: { amount, asset } }],
       description: o.description,
     },
     server,
   ) as RequestHandler;
+
+  const accept = o.accept ?? (o.mpp ? ["x402", "mpp"] : ["x402"]);
+  if (accept.includes("mpp") && !o.mpp) throw new Error("paid(): accept includes \"mpp\" but no mpp options were given");
+  const mpp = accept.includes("mpp") && o.mpp
+    ? createMppCharge({ network: o.network, net, payTo: o.payTo, asset, price: o.price, amount, description: o.description, mpp: o.mpp, reporter })
+    : undefined;
+  const offerX402 = accept.includes("x402");
+
+  return async (req, res, next) => {
+    try {
+      if (mpp && isMppRequest(req)) return await mpp.handle(req, res, next);
+      if (!offerX402) {
+        if (!mpp) return next(new Error("paid(): no protocol to accept"));
+        return await mpp.handle(req, res, next); // answers with the MPP 402 challenge
+      }
+      if (mpp && !req.headers["payment-signature"]) {
+        (await mpp.challengeHeaders(req)).forEach((v, k) => {
+          if (k.toLowerCase() === "www-authenticate") res.setHeader(k, v);
+        });
+      }
+      return await x402(req, res, next);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
+
+export type { MppOptions };
