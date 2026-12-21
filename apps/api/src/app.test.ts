@@ -134,3 +134,17 @@ describe("config", () => {
     expect((await request(app()).get("/config")).body).toEqual({ network: "testnet", networks: ["testnet"], runAgent: false, demoAgent: null, demoSeller: null });
   });
 });
+
+describe("timestamps", () => {
+  test("reads return createdAt as ISO 8601 (Safari cannot parse Postgres' text form)", async () => {
+    await post("/payments", pay(9));
+    await post("/agents", { address: AGENT, network: "testnet", token: XLM, ruleId: 1, limit: "25000000", label: "" });
+    await post("/attempts", { agent: AGENT, network: "testnet", url: "http://x/weather", amount: "10000000", token: XLM, outcome: "paid", txHash: pay(9).txHash, createdAt: "2026-12-24T10:00:00.000Z" });
+    await confirmAll();
+    const iso = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+    const ok = app({ readBudget: async () => ({ token: XLM, limit: 1n, spent: 0n, remaining: 1n, periodLedgers: 17280, resetsInLedgers: 0 }) });
+    expect((await request(ok).get("/payments")).body.payments[0].createdAt).toMatch(iso);
+    expect((await request(ok).get(`/sellers/${SELLER}`)).body.payments[0].createdAt).toMatch(iso);
+    expect((await request(ok).get(`/agents/${AGENT}`)).body.attempts[0].createdAt).toMatch(iso);
+  });
+});

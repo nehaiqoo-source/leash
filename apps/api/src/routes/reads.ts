@@ -13,9 +13,13 @@ const PAYMENT_COLUMNS = {
   facilitator: payments.facilitator, source: payments.source, createdAt: payments.createdAt,
 };
 
+/** Postgres returns "2026-12-21 15:25:54.003+00"; browsers only reliably parse ISO 8601. */
+export const iso = (t: string): string => new Date(t.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")).toISOString();
+
 /** stellar.expert link for a payment row (no RPC needed, works for mainnet too). */
-const withExplorer = <T extends { txHash: string; network: string }>(p: T) => ({
+const withExplorer = <T extends { txHash: string; network: string; createdAt: string }>(p: T) => ({
   ...p,
+  createdAt: iso(p.createdAt),
   explorer: `https://stellar.expert/explorer/${p.network === "mainnet" ? "public" : "testnet"}/tx/${p.txHash}`,
 });
 
@@ -69,7 +73,7 @@ export function readRoutes(db: Db, readBudget: ReadBudget): Router {
     } catch (err) {
       budgetError = (err as Error).message;
     }
-    res.json({ agent, budget, budgetError, attempts: recent });
+    res.json({ agent, budget, budgetError, attempts: recent.map((a) => ({ ...a, createdAt: iso(a.createdAt) })) });
   });
 
   return r;
