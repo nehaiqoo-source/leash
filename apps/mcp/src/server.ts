@@ -1,5 +1,5 @@
 // Leash MCP server (stdio): lets Claude pay for APIs with the agent's spending-limited wallet.
-//   claude mcp add leash -- npm run mcp --prefix "/path/to/leash"
+//   claude mcp add leash -- npm run --silent mcp --prefix "/path/to/leash"   (--silent: npm must not print to stdout)
 // Reads only the agent's keys from .env, never the owner's: the worst a leaked agent key can do is the daily limit.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
