@@ -5,3 +5,4 @@ dist/
 .superpowers/
 .vercel/
 *.log
+data/*.local.json

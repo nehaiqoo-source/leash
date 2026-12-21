@@ -15,5 +15,11 @@
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2"
+  },
+  "main": "src/app.ts",
+  "exports": {
+    ".": "./src/app.ts",
+    "./db": "./src/db/client.ts",
+    "./confirm": "./src/confirm.ts"
   }
 }

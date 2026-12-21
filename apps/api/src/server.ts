@@ -7,7 +7,7 @@ import { createDb } from "./db/client.ts";
 const network = (process.env.NETWORK ?? "testnet") as NetworkName;
 const writeToken = process.env.WRITE_TOKEN ?? "";
 if (!writeToken) throw new Error("Set WRITE_TOKEN in .env (npm run setup creates one)");
-const port = Number(process.env.API_PORT ?? 8787);
+const port = Number(process.env.API_PORT ?? new URL(process.env.API_URL ?? "http://localhost:4000").port ?? 4000);
 
 const db = await createDb();
 const net = getNetwork(network);
