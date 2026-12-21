@@ -2,7 +2,7 @@
 // bundled Node function at /api. Bundling avoids relying on Vercel to compile our TS-source workspaces.
 import { build as esbuild } from "esbuild";
 import { build as vite } from "vite";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const out = ".vercel/output";
@@ -19,11 +19,16 @@ await esbuild({
   platform: "node",
   target: "node22",
   format: "esm",
-  // PGlite is only for local runs (Vercel uses Neon); keep it and its wasm out of the bundle.
-  external: ["@electric-sql/pglite"],
+  // PGlite is only for local runs (Vercel uses Neon). Keep it and its drizzle driver out of the bundle so both
+  // stay behind createDb's dynamic import (a bundled driver would hoist a static import and crash on load).
+  external: ["@electric-sql/pglite", "drizzle-orm/pglite"],
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
   logLevel: "warning",
 });
+// Guard: the function has no node_modules, so a top-level import of a local-only package crashes every request.
+const bundled = readFileSync(join(fn, "index.mjs"), "utf8");
+const staticLocalOnly = bundled.match(/^import [^\n]*from "(@electric-sql\/pglite|drizzle-orm\/pglite)[^"]*";$/m);
+if (staticLocalOnly) throw new Error(`[vercel-build] bundle statically imports local-only ${staticLocalOnly[1]}`);
 writeFileSync(join(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 30 }, null, 2));
 writeFileSync(
   join(out, "config.json"),
