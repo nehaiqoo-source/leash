@@ -76,4 +76,5 @@ export const DDL = [
   `ALTER TABLE cursor ADD COLUMN IF NOT EXISTS stale boolean NOT NULL DEFAULT false`,
   `CREATE TABLE IF NOT EXISTS facilitator_cursors (address text PRIMARY KEY, paging_token text NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS payments_network ON payments (network, created_at)`,
+  `CREATE TABLE IF NOT EXISTS run_lock (id text PRIMARY KEY, at timestamptz NOT NULL)`,
 ];

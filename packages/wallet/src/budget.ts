@@ -8,6 +8,8 @@ export interface Budget {
   spent: bigint;
   remaining: bigint;
   periodLedgers: number;
+  /** Ledgers until the oldest spend inside the window stops counting (0 when nothing counts). ~5 s each. */
+  resetsInLedgers: number;
 }
 
 /** Mirrors the spending-limit policy's SpendingLimitData. */
@@ -20,9 +22,9 @@ export interface SpendingLimitData {
 /** Spending counts while it is inside the last `period_ledgers` ledgers. */
 export function computeBudget(data: SpendingLimitData, currentLedger: number): Budget {
   const windowStart = currentLedger - data.period_ledgers;
-  const spent = data.spending_history
-    .filter((e) => e.ledger_sequence > windowStart)
-    .reduce((sum, e) => sum + BigInt(e.amount), 0n);
+  const inWindow = data.spending_history.filter((e) => e.ledger_sequence > windowStart);
+  const spent = inWindow.reduce((sum, e) => sum + BigInt(e.amount), 0n);
+  const oldest = inWindow.reduce((min, e) => Math.min(min, e.ledger_sequence), Infinity);
   const limit = BigInt(data.spending_limit);
   return {
     token: "",
@@ -30,6 +32,7 @@ export function computeBudget(data: SpendingLimitData, currentLedger: number): B
     spent,
     remaining: spent >= limit ? 0n : limit - spent,
     periodLedgers: data.period_ledgers,
+    resetsInLedgers: inWindow.length ? oldest + data.period_ledgers - currentLedger : 0,
   };
 }
 

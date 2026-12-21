@@ -5,7 +5,7 @@ import { BudgetExceededError, ChainRejectedError, PaymentFailedError, type Budge
 import { createTools, registerWithDashboard, type McpAgent } from "./tools.ts";
 
 const HASH = "ab".repeat(32);
-const budget: Budget = { token: "CDLZ", limit: 25000000n, spent: 20000000n, remaining: 5000000n, periodLedgers: 17280 };
+const budget: Budget = { token: "CDLZ", limit: 25000000n, spent: 20000000n, remaining: 5000000n, periodLedgers: 17280, resetsInLedgers: 0 };
 
 function setup(over: Partial<McpAgent> = {}, fetchImpl?: typeof fetch) {
   const agent: McpAgent = {

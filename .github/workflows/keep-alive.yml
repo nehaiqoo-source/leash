@@ -1,0 +1,26 @@
+# Keeps the live testnet demo alive: presses "Run the agent" every 30 minutes and refills the demo wallet from
+# Friendbot when it runs low. Needs repo secrets LIVE_URL (e.g. https://leash-flame.vercel.app) and WRITE_TOKEN.
+name: keep-alive
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Top up the demo wallet if low
+        env:
+          LIVE_URL: ${{ secrets.LIVE_URL }}
+          WRITE_TOKEN: ${{ secrets.WRITE_TOKEN }}
+        run: curl -sS --fail-with-body -X POST -H "Authorization: Bearer $WRITE_TOKEN" "$LIVE_URL/api/topup"
+      - name: Run the agent once
+        env:
+          LIVE_URL: ${{ secrets.LIVE_URL }}
+        # 200 (paid or blocked by the budget) and 429 (someone just pressed it) are both fine.
+        run: |
+          code=$(curl -sS -o body.json -w '%{http_code}' -X POST "$LIVE_URL/api/run-agent")
+          cat body.json; echo
+          [ "$code" = 200 ] || [ "$code" = 429 ]

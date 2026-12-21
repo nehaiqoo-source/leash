@@ -44,7 +44,7 @@ function makeAgent(o: { remaining: bigint; pay?: AgentDeps["pay"] }) {
   const attempts: AttemptRecord[] = [];
   const reporter: Reporter = { payment: async () => {}, attempt: async (a) => void attempts.push(a) };
   let n = 0;
-  const budget: Budget = { token: XLM, limit: 25_000_000n, spent: 25_000_000n - o.remaining, remaining: o.remaining, periodLedgers: 17280 };
+  const budget: Budget = { token: XLM, limit: 25_000_000n, spent: 25_000_000n - o.remaining, remaining: o.remaining, periodLedgers: 17280, resetsInLedgers: 0 };
   const agent = new Agent({
     network: "testnet",
     address: WALLET,

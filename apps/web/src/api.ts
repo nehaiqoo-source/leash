@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Attempt } from "./components/PaymentLog.tsx";
 
-export interface Config { network: string; networks?: string[]; demoAgent: string | null; demoSeller: string | null }
+export interface Config { network: string; networks?: string[]; runAgent?: boolean; demoAgent: string | null; demoSeller: string | null }
 export interface AgentView {
   agent: { address: string; network: string; token: string; ruleId: number; limit: string; label: string };
   budget?: { token: string; limit: string; spent: string; remaining: string; periodLedgers: number };

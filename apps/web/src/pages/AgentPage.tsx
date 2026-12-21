@@ -1,9 +1,10 @@
 import { usePoll, NotFound, type AgentView } from "../api.ts";
 import { BudgetBar } from "../components/BudgetBar.tsx";
 import { PaymentLog } from "../components/PaymentLog.tsx";
+import { RunAgentButton } from "../components/RunAgentButton.tsx";
 import { budgetSegments, human, short, tokenSymbol } from "../format.ts";
 
-export function AgentPage({ address }: { address: string }) {
+export function AgentPage({ address, canRun = false }: { address: string; canRun?: boolean }) {
   const { data, error } = usePoll<AgentView>(`/agents/${encodeURIComponent(address)}`);
   if (error instanceof NotFound) {
     return <Missing what="agent" address={address} hint="Agents appear here once their owner registers them (npm run setup does this for the demo agent)." />;
@@ -44,6 +45,12 @@ export function AgentPage({ address }: { address: string }) {
           <p className="budget-note">
             {human(b.remaining)} {token} left. {counts.paid} paid and {counts.blocked} blocked in the last 24 hours. Resets on a rolling {b.periodLedgers.toLocaleString()}-ledger window (about a day).
           </p>
+        </section>
+      )}
+
+      {canRun && (
+        <section className="panel" aria-label="Try it">
+          <RunAgentButton network={data.agent.network} />
         </section>
       )}
 

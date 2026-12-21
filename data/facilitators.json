@@ -1,7 +1,23 @@
 {
   "about": "Accounts whose transactions Leash counts as x402 or MPP payments. Edit freely: the network view is only as complete as this list. x402.org signers come from https://x402.org/facilitator/supported (signers for stellar:*).",
   "facilitators": [
-    { "address": "GC6CSXBV4C6RL3HEDTW57KXYXSSXKAWKGYDEOSATXM3XNKXSR2VRYN3K", "network": "testnet", "name": "x402.org", "protocol": "x402" },
-    { "address": "GC5OLUZ4WANPN6VT7YGTK2SRMZG762KOVKJXHWIO4K57UBASO2FMNRET", "network": "testnet", "name": "x402.org", "protocol": "x402" }
+    {
+      "address": "GDFZ45JOOFQTAVBLRLKLJCQX7YKZMSI4LK7ZSVXJMHLK7NOLOFE5MSFB",
+      "network": "testnet",
+      "name": "Leash live demo",
+      "protocol": "x402"
+    },
+    {
+      "address": "GC6CSXBV4C6RL3HEDTW57KXYXSSXKAWKGYDEOSATXM3XNKXSR2VRYN3K",
+      "network": "testnet",
+      "name": "x402.org",
+      "protocol": "x402"
+    },
+    {
+      "address": "GC5OLUZ4WANPN6VT7YGTK2SRMZG762KOVKJXHWIO4K57UBASO2FMNRET",
+      "network": "testnet",
+      "name": "x402.org",
+      "protocol": "x402"
+    }
   ]
 }

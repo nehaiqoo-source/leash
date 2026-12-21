@@ -49,7 +49,7 @@ export function App() {
         {section === "network" ? (
           address === "how" ? <HowWeDetect /> : <NetworkPage key={viewNetwork} network={viewNetwork} />
         ) : section === "agents" && address ? (
-          <AgentPage key={address} address={decodeURIComponent(address)} />
+          <AgentPage key={address} address={decodeURIComponent(address)} canRun={!!config?.runAgent && decodeURIComponent(address) === config.demoAgent} />
         ) : section === "sellers" && address ? (
           <SellerPage key={address} address={decodeURIComponent(address)} />
         ) : (

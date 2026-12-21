@@ -65,7 +65,7 @@ export function readRoutes(db: Db, readBudget: ReadBudget): Router {
     let budgetError: string | undefined;
     try {
       const b = await readBudget({ network: agent.network as NetworkName, address: agent.address, ruleId: agent.ruleId, token: agent.token });
-      budget = { token: b.token, limit: b.limit.toString(), spent: b.spent.toString(), remaining: b.remaining.toString(), periodLedgers: b.periodLedgers };
+      budget = { token: b.token, limit: b.limit.toString(), spent: b.spent.toString(), remaining: b.remaining.toString(), periodLedgers: b.periodLedgers, resetsInLedgers: b.resetsInLedgers };
     } catch (err) {
       budgetError = (err as Error).message;
     }

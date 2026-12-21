@@ -86,11 +86,11 @@ describe("agent view", () => {
     await post("/attempts", attempt("paid"));
     await post("/attempts", attempt("blocked_sdk"));
     const res = await request(
-      app({ readBudget: async () => ({ token: XLM, limit: 25_000_000n, spent: 10_000_000n, remaining: 15_000_000n, periodLedgers: 17280 }) }),
+      app({ readBudget: async () => ({ token: XLM, limit: 25_000_000n, spent: 10_000_000n, remaining: 15_000_000n, periodLedgers: 17280, resetsInLedgers: 100 }) }),
     ).get(`/agents/${AGENT}`);
     expect(res.status).toBe(200);
     expect(res.body.agent).toMatchObject({ address: AGENT, ruleId: 1, limit: "25000000", label: "demo" });
-    expect(res.body.budget).toEqual({ token: XLM, limit: "25000000", spent: "10000000", remaining: "15000000", periodLedgers: 17280 });
+    expect(res.body.budget).toEqual({ token: XLM, limit: "25000000", spent: "10000000", remaining: "15000000", periodLedgers: 17280, resetsInLedgers: 100 });
     expect(res.body.attempts.map((a: AttemptRecord) => a.outcome)).toEqual(["blocked_sdk", "paid"]);
   });
 
@@ -127,10 +127,10 @@ describe("config", () => {
   test("GET /config names the network and the demo agent and seller", async () => {
     const res = await request(createApp(db, { writeToken: TOKEN, network: "testnet", demo: { agent: AGENT, seller: SELLER } })).get("/config");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ network: "testnet", networks: ["testnet"], demoAgent: AGENT, demoSeller: SELLER });
+    expect(res.body).toEqual({ network: "testnet", networks: ["testnet"], runAgent: false, demoAgent: AGENT, demoSeller: SELLER });
   });
 
   test("GET /config without demo addresses returns nulls", async () => {
-    expect((await request(app()).get("/config")).body).toEqual({ network: "testnet", networks: ["testnet"], demoAgent: null, demoSeller: null });
+    expect((await request(app()).get("/config")).body).toEqual({ network: "testnet", networks: ["testnet"], runAgent: false, demoAgent: null, demoSeller: null });
   });
 });
