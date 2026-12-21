@@ -15,7 +15,8 @@ jobs:
         env:
           LIVE_URL: ${{ secrets.LIVE_URL }}
           WRITE_TOKEN: ${{ secrets.WRITE_TOKEN }}
-        run: curl -sS --fail-with-body -X POST -H "Authorization: Bearer $WRITE_TOKEN" "$LIVE_URL/api/topup"
+        run: |
+          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $WRITE_TOKEN" "$LIVE_URL/api/topup"
       - name: Run the agent once
         env:
           LIVE_URL: ${{ secrets.LIVE_URL }}
