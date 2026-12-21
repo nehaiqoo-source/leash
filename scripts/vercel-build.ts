@@ -1,0 +1,43 @@
+// Writes .vercel/output (Vercel Build Output API v3): the dashboard as static files and the API as one
+// bundled Node function at /api. Bundling avoids relying on Vercel to compile our TS-source workspaces.
+import { build as esbuild } from "esbuild";
+import { build as vite } from "vite";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const out = ".vercel/output";
+rmSync(out, { recursive: true, force: true });
+
+await vite({ root: "apps/web", configFile: "apps/web/vite.config.ts", logLevel: "warn", build: { outDir: join(process.cwd(), out, "static"), emptyOutDir: true } });
+
+const fn = join(out, "functions", "api.func");
+mkdirSync(fn, { recursive: true });
+await esbuild({
+  entryPoints: ["apps/api/src/vercel-entry.ts"],
+  outfile: join(fn, "index.mjs"),
+  bundle: true,
+  platform: "node",
+  target: "node22",
+  format: "esm",
+  // PGlite is only for local runs (Vercel uses Neon); keep it and its wasm out of the bundle.
+  external: ["@electric-sql/pglite"],
+  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+  logLevel: "warning",
+});
+writeFileSync(join(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 30 }, null, 2));
+writeFileSync(
+  join(out, "config.json"),
+  JSON.stringify(
+    {
+      version: 3,
+      routes: [
+        { src: "^/api(?:/.*)?$", dest: "/api" },
+        { handle: "filesystem" },
+        { src: "/(.*)", dest: "/index.html" },
+      ],
+    },
+    null,
+    2,
+  ),
+);
+console.log(`[vercel-build] wrote ${out}`);
