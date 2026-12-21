@@ -31,7 +31,7 @@ beforeAll(async () => {
       const pr = { x402Version: 2, resource: { url: `${base}${req.url}` }, accepts: [requirement], error: sig ? "invalid_payment" : undefined };
       return res.writeHead(402, { "PAYMENT-REQUIRED": encodePaymentRequiredHeader(pr as never) }).end();
     }
-    const payload = decodePaymentSignatureHeader(sig as string) as { payload: { tx: string } };
+    const payload = decodePaymentSignatureHeader(sig as string) as unknown as { payload: { tx: string } };
     const settle = { success: true, transaction: payload.payload.tx, network: "stellar:testnet", payer: WALLET };
     res.writeHead(200, { "PAYMENT-RESPONSE": encodePaymentResponseHeader(settle as never) }).end("sunny");
   });
