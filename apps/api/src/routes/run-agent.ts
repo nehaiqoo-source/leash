@@ -1,6 +1,6 @@
 // The live site's "Run the agent" button: one paid call by a shared demo agent. Safe to expose publicly because the
 // agent's wallet has an on-chain daily limit; a global 10 s throttle keeps it from being hammered.
-import { Router, type Request } from "express";
+import { Router } from "express";
 import { sql } from "drizzle-orm";
 import { fromBaseUnits } from "@leash/shared/amounts";
 import { BudgetExceededError, ChainRejectedError, type Agent } from "@leash/wallet";
@@ -9,8 +9,8 @@ import { bearer } from "./writes.ts";
 
 export interface RunAgentDeps {
   agent: Pick<Agent, "budget" | "fetch">;
-  /** URL of the paid weather route, from the incoming request (the seller runs in the same deployment). */
-  sellerUrl: (req: Request) => string;
+  /** URL of the paid weather route. Configured, never taken from the request: the agent pays whoever answers it. */
+  sellerUrl: string;
   token?: string;
   cities?: string[];
   random?: () => number;
@@ -36,7 +36,7 @@ export function runAgentRoutes(db: Db, d: RunAgentDeps): Router {
   const token = d.token ?? "XLM";
   const cities = d.cities ?? CITIES;
 
-  r.post("/run-agent", async (req, res) => {
+  r.post("/run-agent", async (_req, res) => {
     const throttle = d.throttleMs ?? 10_000;
     if (!(await takeSlot(db, throttle))) {
       res.status(429).json({ outcome: "failed", message: `The agent runs at most once every ${throttle / 1000} seconds. Try again in a moment.` });
@@ -44,13 +44,17 @@ export function runAgentRoutes(db: Db, d: RunAgentDeps): Router {
     }
     const city = cities[Math.floor((d.random ?? Math.random)() * cities.length) % cities.length];
     try {
-      const { response, payment } = await d.agent.fetch(`${d.sellerUrl(req)}?city=${encodeURIComponent(city)}`);
+      const { response, payment } = await d.agent.fetch(`${d.sellerUrl}?city=${encodeURIComponent(city)}`);
+      if (!payment && !response.ok) {
+        res.status(502).json({ outcome: "failed", message: `The run failed: the seller answered HTTP ${response.status}.` });
+        return;
+      }
       const w = (await response.json().catch(() => ({}))) as { tempC?: number; condition?: string };
       const weather = w.tempC !== undefined ? `${w.tempC}°C, ${w.condition}` : `HTTP ${response.status}`;
       res.json(
         payment
           ? { outcome: "paid", txHash: payment.txHash, message: `Paid ${fromBaseUnits(payment.amount)} ${token} for the weather in ${city}: ${weather}.` }
-          : { outcome: "paid", message: `The weather in ${city}: ${weather} (no payment was asked for).` },
+          : { outcome: "free", message: `The weather in ${city}: ${weather} (no payment was asked for).` },
       );
     } catch (err) {
       if (err instanceof BudgetExceededError) {

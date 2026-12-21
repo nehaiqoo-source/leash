@@ -2,7 +2,7 @@ import { useState } from "react";
 import { TxLink } from "./TxLink.tsx";
 
 interface RunResult {
-  outcome: "paid" | "blocked_sdk" | "blocked_chain" | "failed";
+  outcome: "paid" | "free" | "blocked_sdk" | "blocked_chain" | "failed";
   txHash?: string;
   message: string;
 }

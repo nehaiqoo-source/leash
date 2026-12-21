@@ -19,7 +19,7 @@ function app(over: Partial<RunAgentDeps> = {}) {
       budget: vi.fn(async () => budget),
       fetch: vi.fn(async () => ({ response: Response.json({ city: "Delhi", tempC: 33, condition: "rain" }), payment: { amount: 10000000n, txHash: HASH } })),
     },
-    sellerUrl: () => "http://seller.test/weather",
+    sellerUrl: "http://seller.test/weather",
     random: () => 0,
     ...over,
   };
@@ -27,6 +27,25 @@ function app(over: Partial<RunAgentDeps> = {}) {
 }
 
 describe("POST /run-agent", () => {
+  test("always calls the configured seller, whatever the Host headers say", async () => {
+    const { app: a, deps } = app();
+    await request(a).post("/run-agent").set("X-Forwarded-Host", "evil.example").set("Host", "evil.example");
+    expect(deps.agent.fetch).toHaveBeenCalledWith("http://seller.test/weather?city=Delhi");
+  });
+
+  test("a seller error with no payment is a failed run, not a paid one", async () => {
+    const { app: a } = app({ agent: { budget: vi.fn(async () => budget), fetch: vi.fn(async () => ({ response: new Response("boom", { status: 500 }) })) } });
+    const res = await request(a).post("/run-agent");
+    expect(res.status).toBe(502);
+    expect(res.body).toEqual({ outcome: "failed", message: "The run failed: the seller answered HTTP 500." });
+  });
+
+  test("an answer that asked for no payment is reported as free", async () => {
+    const { app: a } = app({ agent: { budget: vi.fn(async () => budget), fetch: vi.fn(async () => ({ response: Response.json({ tempC: 30, condition: "sun" }) })) } });
+    const res = await request(a).post("/run-agent");
+    expect(res.body).toEqual({ outcome: "free", message: "The weather in Delhi: 30°C, sun (no payment was asked for)." });
+  });
+
   test("pays for the weather in a random city and says so", async () => {
     const { app: a, deps } = app();
     const res = await request(a).post("/run-agent");
