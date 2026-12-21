@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { getJson, type Config } from "./api.ts";
 import { AgentPage } from "./pages/AgentPage.tsx";
 import { SellerPage } from "./pages/SellerPage.tsx";
+import { NetworkPage } from "./pages/NetworkPage.tsx";
+import { HowWeDetect } from "./pages/HowWeDetect.tsx";
 import { Link, navigate, usePath } from "./router.tsx";
 
 export function App() {
@@ -11,9 +13,11 @@ export function App() {
     getJson<Config>("/config").then(setConfig, () => setConfig({ network: "testnet", demoAgent: null, demoSeller: null }));
   }, []);
 
-  const [, section, address] = path.split("/");
+  const [, section, address] = path.split("?")[0].split("/");
+  const viewNetwork = new URLSearchParams(location.search).get("network") ?? config?.network ?? "testnet";
   useEffect(() => {
     if (!config) return;
+    if (path === "/" && !config.demoAgent) navigate("/network", true);
     if (path === "/" && config.demoAgent) navigate(`/agents/${config.demoAgent}`, true);
     if (path === "/sellers" && config.demoSeller) navigate(`/sellers/${config.demoSeller}`, true);
     if (path === "/agents" && config.demoAgent) navigate(`/agents/${config.demoAgent}`, true);
@@ -26,11 +30,25 @@ export function App() {
         <nav aria-label="Views">
           <Link to={config?.demoAgent ? `/agents/${config.demoAgent}` : "/agents"} current={section === "agents"}>Agents</Link>
           <Link to={config?.demoSeller ? `/sellers/${config.demoSeller}` : "/sellers"} current={section === "sellers"}>Sellers</Link>
+          <Link to="/network" current={section === "network"}>Network</Link>
         </nav>
-        <span className="net" title="Payments on this site use Stellar testnet">{config?.network ?? "testnet"}</span>
+        {config?.networks && config.networks.length > 1 && section === "network" ? (
+          <label className="net net-pick">
+            <span className="visually-hidden">Network</span>
+            <select value={viewNetwork} onChange={(e) => navigate(`/network?network=${e.target.value}`)}>
+              {config.networks.map((n) => (
+                <option key={n} value={n}>{n}{n === "mainnet" ? " (read-only)" : ""}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="net" title="Payments on this site use Stellar testnet">{config?.network ?? "testnet"}</span>
+        )}
       </header>
       <main id="main">
-        {section === "agents" && address ? (
+        {section === "network" ? (
+          address === "how" ? <HowWeDetect /> : <NetworkPage key={viewNetwork} network={viewNetwork} />
+        ) : section === "agents" && address ? (
           <AgentPage key={address} address={decodeURIComponent(address)} />
         ) : section === "sellers" && address ? (
           <SellerPage key={address} address={decodeURIComponent(address)} />

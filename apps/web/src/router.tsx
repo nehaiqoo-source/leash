@@ -8,9 +8,9 @@ export function navigate(to: string, replace = false) {
 }
 
 export function usePath(): string {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(location.pathname + location.search);
   useEffect(() => {
-    const on = () => setPath(location.pathname);
+    const on = () => setPath(location.pathname + location.search);
     listeners.add(on);
     addEventListener("popstate", on);
     return () => {

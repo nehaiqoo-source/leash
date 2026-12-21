@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Attempt } from "./components/PaymentLog.tsx";
 
-export interface Config { network: string; demoAgent: string | null; demoSeller: string | null }
+export interface Config { network: string; networks?: string[]; demoAgent: string | null; demoSeller: string | null }
 export interface AgentView {
   agent: { address: string; network: string; token: string; ruleId: number; limit: string; label: string };
   budget?: { token: string; limit: string; spent: string; remaining: string; periodLedgers: number };
@@ -53,3 +53,15 @@ export function usePoll<T>(path: string | null, everyMs = 2000) {
   }, [path, everyMs]);
   return { data, error };
 }
+
+export interface NetworkStats {
+  network: string;
+  stale: boolean;
+  polledAt: string;
+  knownAccounts: number;
+  totals: { count: number; payers: number; sellers: number };
+  volume: { token: string; count: number; amount: string }[];
+  byFacilitator: { facilitator: string | null; name: string; protocol: string; count: number }[];
+  byDay: { day: string; count: number }[];
+}
+export interface Facilitator { address: string; network: string; name: string; protocol: string }

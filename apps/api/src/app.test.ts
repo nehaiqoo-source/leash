@@ -127,10 +127,10 @@ describe("config", () => {
   test("GET /config names the network and the demo agent and seller", async () => {
     const res = await request(createApp(db, { writeToken: TOKEN, network: "testnet", demo: { agent: AGENT, seller: SELLER } })).get("/config");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ network: "testnet", demoAgent: AGENT, demoSeller: SELLER });
+    expect(res.body).toEqual({ network: "testnet", networks: ["testnet"], demoAgent: AGENT, demoSeller: SELLER });
   });
 
   test("GET /config without demo addresses returns nulls", async () => {
-    expect((await request(app()).get("/config")).body).toEqual({ network: "testnet", demoAgent: null, demoSeller: null });
+    expect((await request(app()).get("/config")).body).toEqual({ network: "testnet", networks: ["testnet"], demoAgent: null, demoSeller: null });
   });
 });

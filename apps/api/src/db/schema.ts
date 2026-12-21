@@ -52,9 +52,17 @@ export const cursor = pgTable("cursor", {
   network: text("network").primaryKey(),
   ledger: integer("ledger").notNull(),
   polledAt: at("polled_at").notNull(),
+  /** true when the last poll failed: the network view shows the stored numbers, marked stale. */
+  stale: boolean("stale").notNull().default(false),
 });
 
-export const schema = { payments, attempts, agents, facilitators, cursor };
+/** Where the indexer stopped in each facilitator account's Horizon operations (a paging token). */
+export const facilitatorCursors = pgTable("facilitator_cursors", {
+  address: text("address").primaryKey(),
+  pagingToken: text("paging_token").notNull(),
+});
+
+export const schema = { payments, attempts, agents, facilitators, cursor, facilitatorCursors };
 
 /** Idempotent DDL run on start (kept in step with the tables above). */
 export const DDL = [
@@ -65,4 +73,7 @@ export const DDL = [
   `CREATE TABLE IF NOT EXISTS agents (address text PRIMARY KEY, network text NOT NULL, token text NOT NULL, rule_id integer NOT NULL, "limit" numeric(40,0) NOT NULL, label text NOT NULL DEFAULT '')`,
   `CREATE TABLE IF NOT EXISTS facilitators (address text PRIMARY KEY, network text NOT NULL, name text NOT NULL, protocol text NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS cursor (network text PRIMARY KEY, ledger integer NOT NULL, polled_at timestamptz NOT NULL)`,
+  `ALTER TABLE cursor ADD COLUMN IF NOT EXISTS stale boolean NOT NULL DEFAULT false`,
+  `CREATE TABLE IF NOT EXISTS facilitator_cursors (address text PRIMARY KEY, paging_token text NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS payments_network ON payments (network, created_at)`,
 ];
