@@ -12,4 +12,4 @@ const port = Number(process.env.API_PORT ?? new URL(process.env.API_URL ?? "http
 const db = await createDb();
 const net = getNetwork(network);
 setInterval(() => void confirmPending(db, net).catch((e) => console.warn("[api] confirm:", e.message)), 5000);
-createApp(db, { writeToken, network }).listen(port, () => console.log(`[api] http://localhost:${port} (${network})`));
+createApp(db, { writeToken, network, demo: { agent: process.env.WALLET_ADDRESS, seller: process.env.SELLER_ADDRESS } }).listen(port, () => console.log(`[api] http://localhost:${port} (${network})`));

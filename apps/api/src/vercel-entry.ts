@@ -10,6 +10,7 @@ if (!process.env.WRITE_TOKEN) throw new Error("WRITE_TOKEN is not set");
 const app = createVercelApp(await createDb(), {
   writeToken: process.env.WRITE_TOKEN,
   network: (process.env.NETWORK ?? "testnet") as NetworkName,
+  demo: { agent: process.env.DEMO_AGENT, seller: process.env.DEMO_SELLER },
 });
 
 export default function handler(req: IncomingMessage, res: ServerResponse) {
