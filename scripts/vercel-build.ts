@@ -46,7 +46,8 @@ await esbuild({
 const bundled = readFileSync(join(fn, "index.mjs"), "utf8");
 const staticLocalOnly = bundled.match(/^import [^\n]*from "(@electric-sql\/pglite|drizzle-orm\/pglite)[^"]*";$/m);
 if (staticLocalOnly) throw new Error(`[vercel-build] bundle statically imports local-only ${staticLocalOnly[1]}`);
-writeFileSync(join(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 30 }, null, 2));
+// 60 s: a payment can take over 30 s on a cold start, and cutting it off after settlement would lose the paid answer.
+writeFileSync(join(fn, ".vc-config.json"), JSON.stringify({ runtime: "nodejs22.x", handler: "index.mjs", launcherType: "Nodejs", shouldAddHelpers: false, maxDuration: 60 }, null, 2));
 writeFileSync(
   join(out, "config.json"),
   JSON.stringify(
