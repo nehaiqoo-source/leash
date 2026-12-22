@@ -1,5 +1,7 @@
 # Leash
 
+<img src="brand/leash-logo.png" alt="Leash logo" width="480">
+
 **Give an AI agent a Stellar wallet it cannot overspend.**
 
 Leash is a smart-contract wallet for AI agents with a daily spending limit enforced on-chain, plus everything needed

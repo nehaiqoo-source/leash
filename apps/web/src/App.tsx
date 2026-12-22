@@ -27,7 +27,14 @@ export function App() {
   return (
     <>
       <header className="top">
-        <Link to="/" className="mark">Leash</Link>
+        <Link to="/" className="mark">
+          <svg viewBox="100 66 340 406" aria-hidden="true">
+            <circle cx="186" cy="150" r="61" />
+            <path d="M186 208V322a56 56 0 0 0 56 56H376" />
+            <path className="stop" d="M397 306V450" />
+          </svg>
+          Leash
+        </Link>
         <nav aria-label="Views">
           <Link to="/wallet" current={section === "wallet"}>My wallet</Link>
           <Link to={config?.demoAgent ? `/agents/${config.demoAgent}` : "/agents"} current={section === "agents"}>Agents</Link>
