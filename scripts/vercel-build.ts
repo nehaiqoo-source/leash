@@ -5,6 +5,23 @@ import { build as vite } from "vite";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// Visitors' wallet keys live in the browser, so the page may run only its own scripts and talk only to these hosts.
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self' https://soroban-testnet.stellar.org https://horizon-testnet.stellar.org https://friendbot.stellar.org",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; "),
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+};
+
 const out = ".vercel/output";
 rmSync(out, { recursive: true, force: true });
 
@@ -36,6 +53,7 @@ writeFileSync(
     {
       version: 3,
       routes: [
+        { src: "/(.*)", headers: SECURITY_HEADERS, continue: true },
         { src: "^/api(?:/.*)?$", dest: "/api" },
         { handle: "filesystem" },
         { src: "/(.*)", dest: "/index.html" },

@@ -39,7 +39,7 @@ export function accountSignatureScVal(
   const preimage = xdr.ScVal.scvMap([
     entry("account", xdr.ScVal.scvAddress(Address.fromString(account).toScAddress())),
     entry("context_rule_ids", ids),
-    entry("signature_payload", xdr.ScVal.scvBytes(Buffer.from(signaturePayload))),
+    entry("signature_payload", xdr.ScVal.scvBytes(signaturePayload)),
   ]);
   const signature = signer.sign(hash(preimage.toXDR()));
   return xdr.ScVal.scvMap([

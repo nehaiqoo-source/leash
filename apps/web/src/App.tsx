@@ -3,6 +3,7 @@ import { getJson, type Config } from "./api.ts";
 import { AgentPage } from "./pages/AgentPage.tsx";
 import { SellerPage } from "./pages/SellerPage.tsx";
 import { NetworkPage } from "./pages/NetworkPage.tsx";
+import { WalletPage } from "./pages/WalletPage.tsx";
 import { HowWeDetect } from "./pages/HowWeDetect.tsx";
 import { Link, navigate, usePath } from "./router.tsx";
 
@@ -28,6 +29,7 @@ export function App() {
       <header className="top">
         <Link to="/" className="mark">Leash</Link>
         <nav aria-label="Views">
+          <Link to="/wallet" current={section === "wallet"}>My wallet</Link>
           <Link to={config?.demoAgent ? `/agents/${config.demoAgent}` : "/agents"} current={section === "agents"}>Agents</Link>
           <Link to={config?.demoSeller ? `/sellers/${config.demoSeller}` : "/sellers"} current={section === "sellers"}>Sellers</Link>
           <Link to="/network" current={section === "network"}>Network</Link>
@@ -46,7 +48,9 @@ export function App() {
         )}
       </header>
       <main id="main">
-        {section === "network" ? (
+        {section === "wallet" ? (
+          <WalletPage />
+        ) : section === "network" ? (
           address === "how" ? <HowWeDetect /> : <NetworkPage key={viewNetwork} network={viewNetwork} />
         ) : section === "agents" && address ? (
           <AgentPage key={address} address={decodeURIComponent(address)} canRun={!!config?.runAgent && decodeURIComponent(address) === config.demoAgent} />

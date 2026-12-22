@@ -49,6 +49,8 @@ and facilitator keys to Vercel.
   smart-account payers (50,000 for G payers). Don't widen them.
 - Testnet is the money network; mainnet is read-only.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Visitors' keys never leave their browser: `apps/web/src/wallet/` may send only public data and agent-key signatures.
+  A new outside host needs a line in the CSP in `scripts/vercel-build.ts`.
 
 ## Deploy
 

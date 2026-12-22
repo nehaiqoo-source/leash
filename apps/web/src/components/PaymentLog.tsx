@@ -23,7 +23,7 @@ const LABEL: Record<Attempt["outcome"], (amt: string) => string> = {
 
 export function PaymentLog({ attempts }: { attempts: Attempt[] }) {
   if (attempts.length === 0) {
-    return <p className="empty">No payments yet. Run <code>npm run demo</code> or ask Claude to fetch the weather.</p>;
+    return <p className="empty">No payments yet. The agent's payments and blocked attempts show up here.</p>;
   }
   return (
     <ol className="log">

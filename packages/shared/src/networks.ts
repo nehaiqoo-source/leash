@@ -23,13 +23,16 @@ export interface NetworkConfig {
 
 const ACCOUNT_WASM_V080 = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 
+/** Browsers have no `process`: there only the defaults and overrides apply. */
+const fromEnv = (key: string): string | undefined => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[key];
+
 export function getNetwork(name: NetworkName, overrides: { rpcUrl?: string } = {}): NetworkConfig {
   if (name === "testnet") {
     return {
       name,
       caip2: "stellar:testnet",
       passphrase: Networks.TESTNET,
-      rpcUrl: overrides.rpcUrl ?? process.env.TESTNET_RPC_URL ?? "https://soroban-testnet.stellar.org",
+      rpcUrl: overrides.rpcUrl ?? fromEnv("TESTNET_RPC_URL") ?? "https://soroban-testnet.stellar.org",
       horizonUrl: "https://horizon-testnet.stellar.org",
       friendbotUrl: "https://friendbot.stellar.org",
       contracts: {
@@ -44,7 +47,7 @@ export function getNetwork(name: NetworkName, overrides: { rpcUrl?: string } = {
       explorerTx: (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`,
     };
   }
-  const rpcUrl = overrides.rpcUrl ?? process.env.MAINNET_RPC_URL;
+  const rpcUrl = overrides.rpcUrl ?? fromEnv("MAINNET_RPC_URL");
   if (!rpcUrl) {
     throw new Error("Mainnet is read-only and needs an RPC provider: set MAINNET_RPC_URL.");
   }

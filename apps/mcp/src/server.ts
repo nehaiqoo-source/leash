@@ -1,36 +1,20 @@
 // Leash MCP server (stdio): lets Claude pay for APIs with the agent's spending-limited wallet.
 //   claude mcp add leash -- npm run --silent mcp --prefix "/path/to/leash"   (--silent: npm must not print to stdout)
+// The site serves this file as one bundle, leash-mcp.mjs, for wallets made there (see apps/web/vite.config.ts).
 // Reads only the agent's keys from .env, never the owner's: the worst a leaked agent key can do is the daily limit.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { httpReporter, noopReporter, type NetworkName } from "@leash/shared";
+import { httpReporter, noopReporter, signedReporter, type NetworkName } from "@leash/shared";
 import { Agent } from "@leash/wallet";
+import { readAgentEnv } from "./env.ts";
 import { createTools, registerWithDashboard } from "./tools.ts";
 
-/** Only these keys are read from .env; anything else in the file (owner and funder keys) never enters this process. */
-const KEYS = ["NETWORK", "AGENT_SECRET", "WALLET_ADDRESS", "AGENT_RULE_ID", "TOKEN", "SELLER_URL", "API_URL", "WRITE_TOKEN"] as const;
-type Key = (typeof KEYS)[number];
-
-function readAgentEnv(path: string): Record<Key, string | undefined> {
-  const file: Record<string, string> = {};
-  try {
-    for (const line of readFileSync(path, "utf8").split("\n")) {
-      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
-      if (m && (KEYS as readonly string[]).includes(m[1])) file[m[1]] = m[2];
-    }
-  } catch {
-    // no .env: fall back to the process environment
-  }
-  return Object.fromEntries(KEYS.map((k) => [k, process.env[k] ?? file[k]])) as Record<Key, string | undefined>;
-}
-
-const env = readAgentEnv(join(import.meta.dirname, "..", "..", "..", ".env"));
+const env = readAgentEnv(join(import.meta.dirname, "..", "..", "..", ".env"), process.env);
 const missing = (["AGENT_SECRET", "WALLET_ADDRESS", "AGENT_RULE_ID"] as const).filter((k) => !env[k]);
 if (missing.length) {
-  console.error(`[leash-mcp] missing ${missing.join(", ")} in .env: run \`npm run setup\` first.`);
+  console.error(`[leash-mcp] missing ${missing.join(", ")} . Create a wallet on the Leash site, or run \`npm run setup\` in the repo.`);
   process.exit(1);
 }
 
@@ -41,7 +25,8 @@ const agent = Agent.connect({
   agentSecret: env.AGENT_SECRET!,
   ruleId: Number(env.AGENT_RULE_ID),
   token,
-  reporter: env.API_URL && env.WRITE_TOKEN ? httpReporter(env.API_URL, env.WRITE_TOKEN) : noopReporter,
+  // The site's wallets report with the agent's signature; the local demo has the write token.
+  reporter: env.REPORT_URL ? signedReporter(env.REPORT_URL, env.AGENT_SECRET!) : env.API_URL && env.WRITE_TOKEN ? httpReporter(env.API_URL, env.WRITE_TOKEN) : noopReporter,
 });
 const tools = createTools({ agent, token: token.startsWith("C") ? "tokens" : token, sellerUrl: env.SELLER_URL || "http://localhost:4021" });
 

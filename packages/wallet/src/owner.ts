@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { Keypair, contract, rpc } from "@stellar/stellar-sdk";
 import { Client as SmartAccountClient } from "smart-account-kit-bindings";
 import {
@@ -37,7 +36,7 @@ export class OwnerWallet {
         rpcUrl: net.rpcUrl,
         wasmHash: net.contracts.accountWasmHash,
         publicKey: funder.publicKey(),
-        salt: crypto.randomBytes(32),
+        salt: crypto.getRandomValues(new Uint8Array(32)),
         timeoutInSeconds: 60,
       },
     );
@@ -53,20 +52,35 @@ export class OwnerWallet {
   async addAgent(o: { agentPublicKey: string; token: string; dailyLimit: string }): Promise<{ ruleId: number; txHash: string }> {
     const { contractId } = resolveToken(this.net, o.token);
     const agent = Keypair.fromPublicKey(o.agentPublicKey);
-    const client = new SmartAccountClient({
-      contractId: this.address,
-      networkPassphrase: this.net.passphrase,
-      rpcUrl: this.net.rpcUrl,
-      publicKey: this.funder.publicKey(),
-      signTransaction: contract.basicNodeSigner(this.funder, this.net.passphrase).signTransaction,
-    });
-    const tx = await client.add_context_rule({
+    const tx = await this.client().add_context_rule({
       context_type: { tag: "CallContract", values: [contractId] },
       name: `agent-${o.agentPublicKey.slice(0, 6)}`,
       valid_until: null,
       signers: [{ tag: "External", values: [this.net.contracts.ed25519Verifier, agent.rawPublicKey()] }],
       policies: new Map([[this.net.contracts.spendingLimitPolicy, spendingLimitParams(toBaseUnits(o.dailyLimit))]]),
     });
+    const sent = await this.sendAsOwner(tx);
+    return { ruleId: sent.result.id, txHash: sent.sendTransactionResponse?.hash ?? "" };
+  }
+
+  /** Take an agent's rule away: its key can no longer move anything, whatever budget it had left. */
+  async removeAgent(ruleId: number): Promise<{ txHash: string }> {
+    if (ruleId === DEFAULT_RULE) throw new Error("rule 0 is the owner's own rule");
+    const sent = await this.sendAsOwner(await this.client().remove_context_rule({ context_rule_id: ruleId }));
+    return { txHash: sent.sendTransactionResponse?.hash ?? "" };
+  }
+
+  private client(): SmartAccountClient {
+    return new SmartAccountClient({
+      contractId: this.address,
+      networkPassphrase: this.net.passphrase,
+      rpcUrl: this.net.rpcUrl,
+      publicKey: this.funder.publicKey(),
+      signTransaction: contract.basicNodeSigner(this.funder, this.net.passphrase).signTransaction,
+    });
+  }
+
+  private async sendAsOwner<T>(tx: contract.AssembledTransaction<T>): Promise<contract.SentTransaction<T>> {
     const { sequence } = await new rpc.Server(this.net.rpcUrl).getLatestLedger();
     await tx.signAuthEntries({
       address: this.address,
@@ -74,8 +88,7 @@ export class OwnerWallet {
       expiration: sequence + 60,
     });
     await tx.simulate();
-    const sent = await tx.signAndSend();
-    return { ruleId: sent.result.id, txHash: sent.sendTransactionResponse?.hash ?? "" };
+    return tx.signAndSend();
   }
 
   /** Move `amount` of `token` from the funder into the wallet. */

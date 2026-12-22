@@ -30,7 +30,22 @@ a short allowlist of known policy contracts and nothing else.
 - **API sellers** who want to accept x402 and MPP in one middleware and see who paid them.
 - **Anyone curious about x402 on Stellar:** the network view counts payments made through known facilitators.
 
+## Try it in the browser
+
+Open [My wallet](https://leash-flame.vercel.app/wallet) on the live site. Nothing to install, no sign-up, testnet only:
+
+1. Pick a daily limit and press **Create wallet**. Your browser deploys your own smart wallet in about 40 seconds.
+2. **Buy a weather report** pays 1 XLM over x402. **Try to overspend** makes the agent sign for more than its whole daily
+   limit with our checks skipped, and the wallet contract refuses it.
+3. **Connect Claude** gives you two commands that hand the agent to Claude, without cloning this repo.
+4. **Owner controls** change the limit or switch the agent off, which removes its rule from the chain.
+
+The owner, funder and agent keys are made in the browser and stay there; the API gets only public data, signed by the agent
+key and checked against the wallet's rule on-chain.
+
 ## How to run
+
+This runs the whole stack on your machine.
 
 Needs Node 22.12 or newer. Everything runs on Stellar testnet; setup creates and funds its own accounts with Friendbot.
 
@@ -77,7 +92,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ### Tests
 
 ```bash
-npm test               # 124 unit tests, no network
+npm test               # 151 unit tests, no network
 npm run test:testnet   # end-to-end on testnet: wallet, facilitator, x402 + MPP seller, demo (slow)
 npm run typecheck
 ```
@@ -141,8 +156,13 @@ x402 facilitator account on Stellar. That is a list problem, not a code problem:
 
 - **Testnet only.** Don't put real money in it.
 - **Unaudited contracts.** The OpenZeppelin smart-account contracts and the Smart Account Kit are not audited.
-- **The owner key sits in `.env`** on the machine that ran setup. Key management for real use is out of scope. The live
-  site never has it: it holds only the agent, seller and facilitator keys, so it cannot raise its own limit.
+- **Owner keys are kept simply.** A wallet made on the site keeps its keys in the browser's local storage; one made by
+  `npm run setup` keeps them in `.env`. Fine for test money; real use needs passkeys or a hardware key. The live site's
+  server never has an owner key.
+- **Testnet storage fees can stop payments.** Soroban rent climbs steeply once the network's stored state passes its
+  target. On 22 Dec 2026 testnet was past it (7.06 of 7 GB) and a payment that had cost 0.03 XLM in fees needed about
+  4.5 XLM, over our facilitator's 0.05 XLM safety ceiling, so it refused to settle. No money moves when that happens;
+  creating wallets and the on-chain block still work.
 - **Agents pay over x402 only.** MPP rejects contract payers ("contract authorizers cannot be verified off-chain"),
   so the seller kit accepts MPP from ordinary G wallets, and MPP rows show no payer.
 - **mppx client quirk.** A 402 from `paid()` carries both the x402 `PAYMENT-REQUIRED` header and MPP's
@@ -152,7 +172,7 @@ x402 facilitator account on Stellar. That is a list problem, not a code problem:
   run use XLM. Getting testnet USDC is manual: `npx tsx scripts/fund-usdc.ts`, the
   [faucet.circle.com](https://faucet.circle.com) step, then the script again. A seller's G account needs a USDC
   trustline, which setup adds by making a fresh seller account.
-- Write endpoints take a shared token; read endpoints and agent/seller pages are public by address.
+- Write endpoints take a shared token, or the agent's signature for wallets made on the site; read endpoints and agent/seller pages are public by address.
 
 ## What the spike found
 

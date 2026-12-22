@@ -39,6 +39,8 @@ export const agents = pgTable("agents", {
   ruleId: integer("rule_id").notNull(),
   limit: amount("limit").notNull(),
   label: text("label").notNull().default(""),
+  /** The agent's public key, read from the chain: set for wallets that report with signatures (made on the site). */
+  signer: text("signer"),
 });
 
 export const facilitators = pgTable("facilitators", {
@@ -71,6 +73,7 @@ export const DDL = [
   `CREATE TABLE IF NOT EXISTS attempts (id serial PRIMARY KEY, agent text NOT NULL, network text NOT NULL, url text NOT NULL, amount numeric(40,0) NOT NULL, token text NOT NULL, outcome text NOT NULL, tx_hash text, reason text, created_at timestamptz NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS attempts_agent ON attempts (agent, id)`,
   `CREATE TABLE IF NOT EXISTS agents (address text PRIMARY KEY, network text NOT NULL, token text NOT NULL, rule_id integer NOT NULL, "limit" numeric(40,0) NOT NULL, label text NOT NULL DEFAULT '')`,
+  `ALTER TABLE agents ADD COLUMN IF NOT EXISTS signer text`,
   `CREATE TABLE IF NOT EXISTS facilitators (address text PRIMARY KEY, network text NOT NULL, name text NOT NULL, protocol text NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS cursor (network text PRIMARY KEY, ledger integer NOT NULL, polled_at timestamptz NOT NULL)`,
   `ALTER TABLE cursor ADD COLUMN IF NOT EXISTS stale boolean NOT NULL DEFAULT false`,

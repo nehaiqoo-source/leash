@@ -65,3 +65,20 @@ One Vercel deployment: the dashboard as static files and one function at `/api` 
 `/api/seller` and the "Run the agent" button at `/api/run-agent` (one run per 10 s across all instances, via an
 atomic insert in Postgres). The live demo wallet has its own owner, kept offline; the function holds only the agent,
 seller and facilitator keys.
+
+## Wallets made on the site
+
+`/wallet` runs the owner side of `@leash/wallet` in the visitor's browser: Friendbot funds a fee account, the browser
+deploys the wallet, adds the agent rule, funds it and makes the warm-up transaction. Progress is saved after every step, so
+an interrupted setup continues. Changing the limit makes a new agent key and removes the old rule.
+
+The API accepts these wallets without a write token, trusting two things only:
+
+- `POST /api/wallets` must be signed by the agent key, and the API reads the rule from the chain: that same key, one known
+  token, our spending-limit policy. The limit on the dashboard comes from the chain, not from the request.
+- `POST /api/wallets/attempts` must be signed by that agent's key, be fresh, and pass a daily cap per wallet. A replay is
+  ignored. An agent reports its own attempts, so a report is its word; the transaction link is the proof of a payment.
+
+Because keys live in the page, the site sends a Content-Security-Policy that allows only its own scripts and connections to
+itself and Stellar testnet. `/leash-mcp.mjs` is the MCP server bundled into one file; it runs on the visitor's computer and
+gets the agent key only.

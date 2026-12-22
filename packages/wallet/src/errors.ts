@@ -22,7 +22,11 @@ export class ChainRejectedError extends Error {
 /** We paid (or tried to) but the seller did not accept it. */
 export class PaymentFailedError extends Error {
   constructor(readonly reason: string) {
-    super(`Payment not accepted by the seller: ${reason}`);
+    super(
+      reason.includes("fee_exceeds_maximum")
+        ? "The Stellar network fee for this payment is above the safety ceiling the seller's facilitator pays. No money moved; try again when network fees are lower."
+        : `Payment not accepted by the seller: ${reason}`,
+    );
     this.name = "PaymentFailedError";
   }
 }
