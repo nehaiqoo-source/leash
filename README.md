@@ -8,8 +8,11 @@ Leash is a smart-contract wallet for AI agents with a daily spending limit enfor
 to use it for real: an x402 facilitator that accepts these wallets, a seller kit that takes x402 and MPP payments,
 a dashboard, and an MCP server so Claude can pay for APIs with it.
 
-- **Live (testnet):** https://leash-flame.vercel.app (press "Run the agent")
+- **Try it (testnet):** https://leash-flame.vercel.app/wallet
+- **Demo video (2 min):** https://youtu.be/gKmsZQXc0dU
 - **Repo:** https://github.com/nehaiqoo-source/leash
+
+[<img src="brand/leash-thumbnail.png" alt="Watch the demo video: stolen AI key, 6 attacks, 0 got through" width="640">](https://youtu.be/gKmsZQXc0dU)
 
 ## The problem
 
