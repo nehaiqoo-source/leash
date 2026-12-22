@@ -72,6 +72,10 @@ seller and facilitator keys.
 deploys the wallet, adds the agent rule, funds it and makes the warm-up transaction. Progress is saved after every step, so
 an interrupted setup continues. Changing the limit makes a new agent key and removes the old rule.
 
+"Run 6 attacks" calls `tryAttack` from `@leash/wallet` for each attack: build the call, sign its auth entry with the agent key,
+simulate it with the signature enforced, and read the contract's error code from the diagnostic events. Nothing is submitted.
+A network failure is shown as "No answer", never as a refusal.
+
 The API accepts these wallets without a write token, trusting two things only:
 
 - `POST /api/wallets` must be signed by the agent key, and the API reads the rule from the chain: that same key, one known

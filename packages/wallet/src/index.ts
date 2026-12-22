@@ -5,3 +5,4 @@ export * from "./budget.ts";
 export * from "./agent.ts";
 export * from "./errors.ts";
 export * from "./rule.ts";
+export * from "./attacks.ts";

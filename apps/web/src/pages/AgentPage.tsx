@@ -38,7 +38,7 @@ export function AgentPage({ address, canRun = false }: { address: string; canRun
       {canRun && (
         <section className="panel" aria-label="Try it">
           <RunAgentButton network={data.agent.network} />
-          <p className="own">This demo wallet is shared by every visitor. <Link to="/wallet">Create your own wallet</Link> to set a limit, connect Claude and try to overspend.</p>
+          <p className="own">This demo wallet is shared by every visitor. <Link to="/wallet">Create your own wallet</Link> to set a limit, connect Claude and attack it with the agent's own key.</p>
         </section>
       )}
 

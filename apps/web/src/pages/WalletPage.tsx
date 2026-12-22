@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { NotFound, usePoll, type AgentView } from "../api.ts";
+import { AttackPanel } from "../components/AttackPanel.tsx";
 import { ConnectClaude } from "../components/ConnectClaude.tsx";
 import { TxLink } from "../components/TxLink.tsx";
 import { short } from "../format.ts";
@@ -83,11 +84,11 @@ function Manage({ wallet, onChange }: { wallet: SavedWallet; onChange: (w: Saved
   const [deleting, setDeleting] = useState(false);
   const active = !!wallet.agentSecret && wallet.ruleId !== undefined;
 
-  const act = async (name: "buyWeather" | "overspend") => {
-    setBusy(name);
+  const buy = async () => {
+    setBusy("buy");
     setResult(undefined);
     try {
-      setResult(await (await load())[name](wallet));
+      setResult(await (await load()).buyWeather(wallet));
     } catch (err) {
       setResult({ outcome: "failed", message: text(err) });
     } finally {
@@ -134,11 +135,17 @@ function Manage({ wallet, onChange }: { wallet: SavedWallet; onChange: (w: Saved
         <section className="panel" aria-labelledby="try-h">
           <h2 id="try-h">Try your agent</h2>
           <div className="actions">
-            <button type="button" className="run-btn" disabled={!!busy} onClick={() => act("buyWeather")}>{busy === "buyWeather" ? "Paying…" : "Buy a weather report"}</button>
-            <button type="button" className="quiet-btn" disabled={!!busy} onClick={() => act("overspend")}>{busy === "overspend" ? "Trying…" : "Try to overspend"}</button>
+            <button type="button" className="run-btn" disabled={!!busy} onClick={buy}>{busy === "buy" ? "Paying…" : "Buy a weather report"}</button>
           </div>
-          <p className="muted small">A report costs 1 XLM, paid over x402. “Try to overspend” makes the agent sign for more than its daily limit with every check of ours skipped, so only the wallet contract is left to stop it.</p>
+          <p className="muted small">A report costs 1 XLM, paid over x402. Once the daily limit is used up, the agent is refused.</p>
           <p className={`run-result is-${result?.outcome ?? "idle"}`} role="status" aria-live="polite">{result && <>{result.message} {result.txHash && <TxLink hash={result.txHash} network="testnet" />}</>}</p>
+        </section>
+      )}
+
+      {active && (
+        <section className="panel" aria-labelledby="attack-h">
+          <h2 id="attack-h">Attack the agent</h2>
+          <AttackPanel key={wallet.ruleId} wallet={wallet} disabled={!!busy} />
         </section>
       )}
 

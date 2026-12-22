@@ -35,10 +35,11 @@ a short allowlist of known policy contracts and nothing else.
 Open [My wallet](https://leash-flame.vercel.app/wallet) on the live site. Nothing to install, no sign-up, testnet only:
 
 1. Pick a daily limit and press **Create wallet**. Your browser deploys your own smart wallet in about 40 seconds.
-2. **Buy a weather report** pays 1 XLM over x402. **Try to overspend** makes the agent sign for more than its whole daily
-   limit with our checks skipped, and the wallet contract refuses it.
-3. **Connect Claude** gives you two commands that hand the agent to Claude, without cloning this repo.
-4. **Owner controls** change the limit or switch the agent off, which removes its rule from the chain.
+2. **Buy a weather report** pays 1 XLM over x402, until the daily limit is used up.
+3. **Run 6 attacks** plays someone who stole the agent's key and skips all our checks. The wallet contract answers each one
+   (see [What a stolen agent key can do](#what-a-stolen-agent-key-can-do)).
+4. **Connect Claude** gives you two commands that hand the agent to Claude, without cloning this repo.
+5. **Owner controls** change the limit or switch the agent off, which removes its rule from the chain.
 
 The owner, funder and agent keys are made in the browser and stay there; the API gets only public data, signed by the agent
 key and checked against the wallet's rule on-chain.
@@ -92,7 +93,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ### Tests
 
 ```bash
-npm test               # 152 unit tests, no network
+npm test               # 153 unit tests, no network
 npm run test:testnet   # end-to-end on testnet: wallet, facilitator, x402 + MPP seller, demo (slow)
 npm run typecheck
 ```
@@ -151,6 +152,26 @@ when a Leash seller reports them. Amounts in different tokens are never added to
 **Mainnet:** the view can run read-only on mainnet (`MAINNET_RPC_URL`), but there is nothing to show yet: the
 x402.org signer accounts don't exist on mainnet (Horizon returns 404 for both), and we know of no public mainnet
 x402 facilitator account on Stellar. That is a list problem, not a code problem: add an account and it gets counted.
+
+## What a stolen agent key can do
+
+`packages/wallet/src/attacks.ts` signs these calls with the agent's key and has the network run them against the wallet
+contract. They are simulated with signatures enforced and never submitted, so there are no transaction links.
+
+| Attack | The contract's answer |
+|---|---|
+| Pay out more than the daily limit | Refused, `SpendingLimitExceeded` (#3221) |
+| Approve a thief to withdraw the token later | Refused, `NotAllowed` (#3223) |
+| Approve a thief to withdraw another token (USDC) | Refused, `UnvalidatedContext` (#3002) |
+| Raise its own daily limit | Refused, `UnvalidatedContext` (#3002) |
+| Add its own key as a second owner | Refused, `UnvalidatedContext` (#3002) |
+| Sign under the owner's rule | Refused, `UnvalidatedContext` (#3002) |
+
+`attacks.testnet.test.ts` checks each answer, then makes the same six calls with the owner's key and checks that they are
+accepted, so it is the agent's rule that stops them and not a badly built call.
+
+**What it can still do:** spend up to the daily limit each day, on anything, until the owner switches the agent off. The rule caps
+how much leaves the wallet, not who gets it. The same goes for an agent tricked by a malicious page.
 
 ## Limits
 

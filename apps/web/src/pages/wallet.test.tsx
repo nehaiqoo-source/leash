@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { WalletPage } from "./WalletPage.tsx";
 import { saveWallet, loadWallet, type SavedWallet } from "../wallet/store.ts";
 
-const actions = vi.hoisted(() => ({ createWallet: vi.fn(), changeLimit: vi.fn(), revokeAgent: vi.fn(), buyWeather: vi.fn(), overspend: vi.fn() }));
+const actions = vi.hoisted(() => ({ createWallet: vi.fn(), changeLimit: vi.fn(), revokeAgent: vi.fn(), buyWeather: vi.fn(), attack: vi.fn() }));
 vi.mock("../wallet/actions.ts", () => actions);
 
 const S = "S" + "A".repeat(55);
@@ -43,12 +43,19 @@ test("a failed creation says why and can be continued", async () => {
   expect((screen.getByRole("button", { name: /Create wallet|Continue/ }) as HTMLButtonElement).disabled).toBe(false);
 });
 
-test("the agent can be told to overspend, and the page shows that the chain stopped it", async () => {
+test("the visitor can attack the agent and sees what the contract said to each attack", async () => {
   saveWallet(ready);
-  actions.overspend.mockResolvedValue({ outcome: "blocked_chain", message: "The chain refused it." });
+  actions.attack.mockImplementation(async (_w: unknown, id: string) => {
+    if (id === "add-key") throw new Error("network down");
+    if (id === "raise-limit") return { refused: false };
+    return { refused: true, code: 3221, reason: "SpendingLimitExceeded" };
+  });
   render(<WalletPage />);
-  fireEvent.click(await screen.findByRole("button", { name: "Try to overspend" }));
-  expect(await screen.findByText(/The chain refused it/)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Run 6 attacks" }));
+  expect((await screen.findByText(/Pay out 1 XLM more than its daily limit of 2.5/)).closest("li")!.textContent).toMatch(/Refused.*over the daily limit.*#3221/);
+  expect(screen.getByText(/Raise its own daily limit/).closest("li")!.textContent).toMatch(/Got through/);
+  expect(screen.getByText(/Add its own key/).closest("li")!.textContent).toMatch(/No answer.*network down/);
+  expect(screen.getByRole("status", { name: "Attack result" }).textContent).toMatch(/4 of 6 attacks refused/);
 });
 
 test("deleting the wallet from the browser needs a second click", async () => {

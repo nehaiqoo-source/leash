@@ -1,7 +1,7 @@
 // Everything the wallet page does on the chain, straight from the browser. Loaded on demand: it pulls in the Stellar SDK.
 import { Keypair } from "@stellar/stellar-sdk";
-import { accountAuthorizer, friendbot, fromBaseUnits, getNetwork, signedReporter, signMessage, toBaseUnits } from "@leash/shared";
-import { Agent, BudgetExceededError, ChainRejectedError, isChainRejection, OwnerWallet, tokenBalance, transfer } from "@leash/wallet";
+import { friendbot, fromBaseUnits, getNetwork, signedReporter, signMessage, toBaseUnits } from "@leash/shared";
+import { Agent, BudgetExceededError, ChainRejectedError, OwnerWallet, tokenBalance, tryAttack, type AttackId, type AttackResult } from "@leash/wallet";
 import { saveWallet, type SavedWallet } from "./store.ts";
 
 export type OnStep = (step: number) => void;
@@ -97,22 +97,15 @@ export async function buyWeather(w: SavedWallet): Promise<BuyResult> {
   }
 }
 
-/** A rogue agent: signs a transfer of 1 XLM more than the whole daily limit with its key, skipping every check of ours. */
-export async function overspend(w: SavedWallet): Promise<BuyResult> {
-  const amount = toBaseUnits(w.limit) + toBaseUnits("1");
-  const funder = Keypair.fromSecret(w.funderSecret);
-  try {
-    await transfer(net, {
-      token: net.tokens.XLM, from: w.address!, to: funder.publicKey(), amount, source: funder,
-      authorize: accountAuthorizer(w.address!, Keypair.fromSecret(w.agentSecret!), [w.ruleId!], net),
-    });
-  } catch (err) {
-    if (!isChainRejection(err)) return { outcome: "failed", message: (err as Error).message };
+/** Someone who has the agent's key, and none of our checks in the way, tries to get past the wallet contract. */
+export async function attack(w: SavedWallet, id: AttackId): Promise<AttackResult> {
+  const payer = Keypair.fromSecret(w.funderSecret).publicKey();
+  const result = await tryAttack(id, { network: "testnet", address: w.address!, agentSecret: w.agentSecret!, ruleId: w.ruleId!, token: "XLM", limit: w.limit, payer });
+  if (id === "overspend" && result.refused) {
     await reporter(w).attempt({
-      agent: w.address!, network: "testnet", url: `${location.origin}/overspend-test`, amount: amount.toString(), token: net.tokens.XLM,
+      agent: w.address!, network: "testnet", url: `${location.origin}/overspend-test`, amount: (toBaseUnits(w.limit) + toBaseUnits("1")).toString(), token: net.tokens.XLM,
       outcome: "blocked_chain", reason: "Refused by the wallet's on-chain limit", createdAt: new Date().toISOString(),
     });
-    return { outcome: "blocked_chain", message: `The agent signed a payment of ${fromBaseUnits(amount)} XLM, more than its daily limit. The wallet contract refused it.` };
   }
-  return { outcome: "failed", message: `The payment of ${fromBaseUnits(amount)} XLM went through. The limit did not hold: please report this.` };
+  return result;
 }
