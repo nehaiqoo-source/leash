@@ -2,7 +2,7 @@
 //  1. Simulation events from allowlisted smart-account policy contracts (the spending-limit policy)
 //     are ignored. The stock facilitator rejects any non-transfer event (`event_not_transfer`), so it
 //     cannot accept a payment from a wallet with an on-chain spending limit. Every other check runs.
-//  2. Smart-account (C) payers get a higher fee ceiling (0.05 XLM) than G payers (library default),
+//  2. Smart-account (C) payers get a higher fee ceiling than G payers (library default): see smartAccountFeeCeiling,
 //     because __check_auth plus the policy cost more resources (spike: ~0.029 XLM after warm-up).
 import { Address, Networks, Transaction, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { createEd25519Signer } from "@x402/stellar";
@@ -72,13 +72,22 @@ function policyAwareScheme(
   return scheme;
 }
 
+/**
+ * The most the facilitator pays in network fees for one smart-account payment, in stroops. 0.05 XLM is plenty at normal
+ * rent. Testnet gets 10 XLM of free test money: on 22 Dec 2026 its stored state passed the target size and rent rose
+ * about 1200 times, to ~4.5 XLM a payment. Mainnet stays strict, since there the fee is real money.
+ */
+export function smartAccountFeeCeiling(network: NetworkName): number {
+  return network === "testnet" ? 100_000_000 : 500_000;
+}
+
 export function createLeashFacilitator(o: LeashFacilitatorOptions): FacilitatorClient {
   const net = getNetwork(o.network, o.rpcUrl ? { rpcUrl: o.rpcUrl } : {});
   const allowlist = new Set(o.policyAllowlist ?? [net.contracts.spendingLimitPolicy]);
   const signer = createEd25519Signer(o.signerSecret, net.caip2);
   const rpcConfig = { url: net.rpcUrl };
   const forG = policyAwareScheme([signer], { rpcConfig, maxTransactionFeeStroops: o.maxFeeStroopsG ?? 50_000 }, allowlist);
-  const forC = policyAwareScheme([signer], { rpcConfig, maxTransactionFeeStroops: o.maxFeeStroopsC ?? 500_000 }, allowlist);
+  const forC = policyAwareScheme([signer], { rpcConfig, maxTransactionFeeStroops: o.maxFeeStroopsC ?? smartAccountFeeCeiling(o.network) }, allowlist);
   const pick = (payload: Payload) => (payerKind(payload) === "C" ? forC : forG);
 
   return {

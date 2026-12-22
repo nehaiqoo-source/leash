@@ -92,7 +92,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ### Tests
 
 ```bash
-npm test               # 151 unit tests, no network
+npm test               # 152 unit tests, no network
 npm run test:testnet   # end-to-end on testnet: wallet, facilitator, x402 + MPP seller, demo (slow)
 npm run typecheck
 ```
@@ -159,10 +159,10 @@ x402 facilitator account on Stellar. That is a list problem, not a code problem:
 - **Owner keys are kept simply.** A wallet made on the site keeps its keys in the browser's local storage; one made by
   `npm run setup` keeps them in `.env`. Fine for test money; real use needs passkeys or a hardware key. The live site's
   server never has an owner key.
-- **Testnet storage fees can stop payments.** Soroban rent climbs steeply once the network's stored state passes its
-  target. On 22 Dec 2026 testnet was past it (7.06 of 7 GB) and a payment that had cost 0.03 XLM in fees needed about
-  4.5 XLM, over our facilitator's 0.05 XLM safety ceiling, so it refused to settle. No money moves when that happens;
-  creating wallets and the on-chain block still work.
+- **Testnet storage fees can spike.** Soroban rent climbs steeply once the network's stored state passes its target. On
+  22 Dec 2026 testnet was past it (7.06 of 7 GB) and a payment that had cost 0.03 XLM in fees cost about 4.5 XLM. Our
+  facilitator therefore pays up to 10 XLM a payment on testnet, where XLM is free, and up to 0.05 XLM on mainnet. Above
+  that it refuses to settle and no money moves.
 - **Agents pay over x402 only.** MPP rejects contract payers ("contract authorizers cannot be verified off-chain"),
   so the seller kit accepts MPP from ordinary G wallets, and MPP rows show no payer.
 - **mppx client quirk.** A 402 from `paid()` carries both the x402 `PAYMENT-REQUIRED` header and MPP's
@@ -180,7 +180,7 @@ Before building, a throwaway spike (`spike/`) checked the risky parts on testnet
 smart accounts can pay over x402 (the client has an `authorizeEntry` override for C accounts); the spending limit
 only works on a `CallContract(token)` rule; standard facilitators reject limited wallets (`event_not_transfer`); a
 limited wallet's later payments cost about 0.029 XLM in fees, above the reference facilitator's 0.005 XLM ceiling, so
-ours allows up to 0.05 XLM for smart accounts; and a wallet's first payment is pricier (storage), so setup sends a
+ours allows up to 0.05 XLM for smart accounts (more on testnet, see Limits); and a wallet's first payment is pricier (storage), so setup sends a
 1-stroop warm-up. Details: [spike/FINDINGS.md](spike/FINDINGS.md).
 
 ## License

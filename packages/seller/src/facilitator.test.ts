@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Account, Address, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { getNetwork } from "@leash/shared";
-import { createLeashFacilitator, filterPolicyEvents, payerKind } from "./facilitator.ts";
+import { createLeashFacilitator, filterPolicyEvents, payerKind, smartAccountFeeCeiling } from "./facilitator.ts";
 
 const net = getNetwork("testnet");
 const POLICY = net.contracts.spendingLimitPolicy;
@@ -68,4 +68,9 @@ test("getSupported advertises exact on this network with sponsored fees", async 
   const f = createLeashFacilitator({ network: "testnet", signerSecret: Keypair.random().secret() });
   const s = await f.getSupported();
   expect(s.kinds).toEqual([{ x402Version: 2, scheme: "exact", network: net.caip2, extra: { areFeesSponsored: true } }]);
+});
+
+test("smart-account payments may cost up to 10 XLM in fees on testnet, but only 0.05 XLM on mainnet", () => {
+  expect(smartAccountFeeCeiling("testnet")).toBe(100_000_000);
+  expect(smartAccountFeeCeiling("mainnet")).toBe(500_000);
 });

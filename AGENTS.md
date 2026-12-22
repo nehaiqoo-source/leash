@@ -45,7 +45,8 @@ and facilitator keys to Vercel.
 
 - Amounts are `bigint` base units (7 decimals) in code; human strings only at the edges. No floats.
 - `@x402/*` is pinned to exactly 2.34.0: the facilitator wraps `ExactStellarScheme` internals.
-- The facilitator's only relaxations: events from allowlisted policy contracts, and a 500,000-stroop fee ceiling for
+- The facilitator's only relaxations: events from allowlisted policy contracts, and a fee ceiling of 500,000 stroops
+  (100,000,000 on testnet, because of its rent spikes) for
   smart-account payers (50,000 for G payers). Don't widen them.
 - Testnet is the money network; mainnet is read-only.
 - Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

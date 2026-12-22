@@ -39,7 +39,7 @@ The reference x402 facilitator (`@x402/stellar` `ExactStellarScheme`) simulates 
 simulation emits any contract event other than the token's `transfer`. A limited wallet's payment also emits the
 spending-limit policy's event, so it is rejected with `event_not_transfer`. `createLeashFacilitator` wraps that one
 check: events from an allowlist of known policy contracts are dropped before validation; everything else is checked
-exactly as before. It also raises the fee ceiling for smart-account payers to 0.05 XLM (their auth costs more), and
+exactly as before. It also raises the fee ceiling for smart-account payers to 0.05 XLM, or 10 XLM on testnet where rent can spike (their auth costs more), and
 keeps 0.005 XLM for ordinary accounts.
 
 ## Selling (x402 + MPP)
