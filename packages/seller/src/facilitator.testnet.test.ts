@@ -34,7 +34,7 @@ test("a spending-limited wallet's payment passes the Leash facilitator and fails
   const payload = { ...partial, accepted: requirements, resource: { url: "https://example.test/weather" } } as never;
 
   // The stock facilitator (fee ceiling raised so the event check is what it trips on).
-  const stock = new StockFacilitator([createEd25519Signer(facilitatorKey.secret(), net.caip2)], { maxTransactionFeeStroops: 100_000_000 });
+  const stock = new StockFacilitator([createEd25519Signer(facilitatorKey.secret(), net.caip2)], { maxTransactionFeeStroops: 500_000_000 });
   const rejected = await stock.verify(payload, requirements as never);
   expect(rejected.isValid).toBe(false);
   expect(rejected.invalidReason).toBe("invalid_exact_stellar_payload_event_not_transfer");

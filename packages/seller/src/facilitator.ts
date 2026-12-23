@@ -74,11 +74,11 @@ function policyAwareScheme(
 
 /**
  * The most the facilitator pays in network fees for one smart-account payment, in stroops. 0.05 XLM is plenty at normal
- * rent. Testnet gets 10 XLM of free test money: on 22 Dec 2026 its stored state passed the target size and rent rose
- * about 1200 times, to ~4.5 XLM a payment. Mainnet stays strict, since there the fee is real money.
+ * rent. Testnet gets 50 XLM of free test money: on 22 Dec 2026 its stored state passed the target size and a payment
+ * went from ~0.03 XLM to more than 10 within the day, then back. Mainnet stays strict, since there the fee is real money.
  */
 export function smartAccountFeeCeiling(network: NetworkName): number {
-  return network === "testnet" ? 100_000_000 : 500_000;
+  return network === "testnet" ? 500_000_000 : 500_000;
 }
 
 export function createLeashFacilitator(o: LeashFacilitatorOptions): FacilitatorClient {

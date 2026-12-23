@@ -186,9 +186,9 @@ how much leaves the wallet, not who gets it. The same goes for an agent tricked 
   `npm run setup` keeps them in `.env`. Fine for test money; real use needs passkeys or a hardware key. The live site's
   server never has an owner key.
 - **Testnet storage fees can spike.** Soroban rent climbs steeply once the network's stored state passes its target. On
-  22 Dec 2026 testnet was past it (7.06 of 7 GB) and a payment that had cost 0.03 XLM in fees cost about 4.5 XLM. Our
-  facilitator therefore pays up to 10 XLM a payment on testnet, where XLM is free, and up to 0.05 XLM on mainnet. Above
-  that it refuses to settle and no money moves.
+  22 Dec 2026 testnet was past it (7.06 of 7 GB) and a payment that had cost 0.03 XLM in fees cost 4.5 XLM, then over
+  10; the next day it was back under 0.02. Our facilitator therefore pays up to 50 XLM a payment on testnet, where XLM
+  is free, and up to 0.05 XLM on mainnet. Above that it refuses to settle and no money moves.
 - **Agents pay over x402 only.** MPP rejects contract payers ("contract authorizers cannot be verified off-chain"),
   so the seller kit accepts MPP from ordinary G wallets, and MPP rows show no payer.
 - **mppx client quirk.** A 402 from `paid()` carries both the x402 `PAYMENT-REQUIRED` header and MPP's

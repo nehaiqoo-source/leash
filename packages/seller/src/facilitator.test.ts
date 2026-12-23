@@ -70,7 +70,7 @@ test("getSupported advertises exact on this network with sponsored fees", async 
   expect(s.kinds).toEqual([{ x402Version: 2, scheme: "exact", network: net.caip2, extra: { areFeesSponsored: true } }]);
 });
 
-test("smart-account payments may cost up to 10 XLM in fees on testnet, but only 0.05 XLM on mainnet", () => {
-  expect(smartAccountFeeCeiling("testnet")).toBe(100_000_000);
+test("smart-account payments may cost up to 50 XLM in fees on testnet, but only 0.05 XLM on mainnet", () => {
+  expect(smartAccountFeeCeiling("testnet")).toBe(500_000_000);
   expect(smartAccountFeeCeiling("mainnet")).toBe(500_000);
 });
